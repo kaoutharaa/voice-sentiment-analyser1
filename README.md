@@ -1,39 +1,64 @@
-# Speech Emotion Recognition – Streamlit App
+# Voice Sentiment Analyser
 
-## Setup
+Speech emotion recognition from raw audio — the perception layer behind **VoiceCare 360**
+(Salesforce Hackathon Stagiaires FY27), where a customer's tone of voice becomes an
+explained, consent-based signal for service and marketing teams.
+
+Two models run side by side on the same recording:
+
+| Model | Approach | Test accuracy | Weighted F1 |
+|---|---|---|---|
+| **wav2vec 2.0** (fine-tuned) | Self-supervised transformer, fine-tuned with PyTorch on 2,880 recordings | **98.4%** | 0.98 |
+| Classical MLP | MFCC / chroma / mel-spectrogram features + scikit-learn MLP | baseline for comparison | — |
+
+Detected classes: `angry`, `disgust`, `fear`, `happy`, `neutral`, `ps` (pleasant surprise), `sad`, `surprise`.
+
+Model weights are hosted on Hugging Face Hub
+([`Kaouthara/voice-emotion-detector`](https://huggingface.co/Kaouthara/voice-emotion-detector))
+and downloaded automatically by the app — no manual file setup required.
+
+## Why this matters for VoiceCare 360
+
+A customer service agent sees "high frustration · repeated complaint" before answering the
+phone, instead of discovering it when the customer raises their voice. This repo is the
+standalone prototype of that detection step: file upload, live recording and real-time
+streaming all feed the same two models, built to later publish an explainable, auditable
+emotion score into a Salesforce Data Cloud profile.
+
+## Run locally
 
 ```bash
 pip install -r requirements.txt
-# also install ffmpeg (needed by pydub for format conversion):
-# macOS:  brew install ffmpeg
-# Ubuntu: sudo apt install ffmpeg
+# ffmpeg is required by pydub for non-WAV formats:
+# macOS:   brew install ffmpeg
+# Ubuntu:  sudo apt install ffmpeg
 # Windows: https://ffmpeg.org/download.html
-```
 
-## Model files required (same directory as emotion_app.py)
-
-| File | Source |
-|------|--------|
-| `ser_mlp_model.pkl` | Notebook 1 output |
-| `ser_scaler.pkl` | Notebook 1 output |
-| `ser_label_encoder.pkl` | Notebook 1 output |
-| `best_wav2vec2_ser.pt` | Notebook 2 output |
-| `wav2vec2_config.json` | Notebook 2 output |
-| `wav2vec2_label_encoder.pkl` | Notebook 2 output |
-
-## Run
-
-```bash
 streamlit run emotion_app.py
 ```
+
+On first run, enter the Hugging Face repo ID in the sidebar (defaults to
+`Kaouthara/voice-emotion-detector`) and click **Load / Reload Models**.
 
 ## Features
 
 | Tab | Description |
-|-----|-------------|
-| 🎤 Hold-to-Record | Browser mic button (like WhatsApp). Record then hit Analyse. |
-| ⚡ Real-time Stream | Continuous analysis in rolling windows (sounddevice). |
-| 📂 Upload Audio | Any format (mp3/ogg/flac/m4a/wav…) → auto-converted to WAV. |
+|---|---|
+| 📂 Upload Audio | Any format (mp3/ogg/flac/m4a/wav…), auto-converted to WAV. |
+| 🎤 Record Audio | Browser mic recording, analysed on demand. |
+| ⚡ Real-time Stream | Continuous analysis in rolling 3-second windows (WebRTC). |
 
-Both models run in parallel and results are shown side-by-side with
-colour-coded emotion cards and probability bars.
+Both models run in parallel; results are shown side-by-side with colour-coded emotion
+cards and per-class probability bars.
+
+## Training notebooks
+
+- `notebook_1_enhanced_classifier__works (2).ipynb` — classical feature extraction + MLP.
+- `notebook_2_wav2vec2_finetune (3).ipynb` — wav2vec 2.0 fine-tuning and evaluation (98.4% test accuracy).
+- `SER_Colab_Test.ipynb` — Colab scratch/test notebook.
+
+## Known limits
+
+Trained on acted emotional speech (not real customer calls) and in English; VoiceCare 360's
+next step is retraining and bias-testing on consented French/Arabic/Darija call samples
+before any production use.
