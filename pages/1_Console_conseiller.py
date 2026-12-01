@@ -9,6 +9,7 @@ from voicecare_rules import (CONFIDENCE_THRESHOLD, EMOTION_FR, AUDIT_PATH,
                              decide, log_decision, read_log)
 from customer_data import CUSTOMERS, demo_audio_path, fr_date, get_consent, history, orders, unkept_promises
 import llm_drafter
+import tts
 
 try:
     import salesforce_sync
@@ -295,6 +296,17 @@ if result and result["customer"] == name:
             st.caption(f"Rédigée par {result['source']} à partir de l'action décidée par les règles : {d.action}")
         else:
             st.caption(f"Texte des règles, source : {result['source']}")
+        if st.button("Écouter la réponse", icon=":material/volume_up:", key=f"tts_{result['run']}"):
+            with st.spinner("Synthèse vocale…"):
+                try:
+                    st.session_state["tts"] = (action, *tts.speak(action))
+                except RuntimeError as e:
+                    st.session_state.pop("tts", None)
+                    st.error(str(e))
+        spoken = st.session_state.get("tts")
+        if spoken and spoken[0] == action:  # only play audio that matches the text currently shown
+            st.audio(spoken[1], format=spoken[2], autoplay=True)
+            st.caption(f"Lue par la {spoken[3]}.")
         if result["trace"]:
             with st.expander("Raisonnement de l'agent, étape par étape", expanded=True):
                 for t in result["trace"]:
