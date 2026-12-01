@@ -39,9 +39,12 @@ _MASKS = [
 ]
 
 
-def mask_pii(text: str) -> str:
+def mask_pii(text: str, names: str = "") -> str:
+    """Mask e-mails, phone numbers, long numbers and, when given, each part of the customer's name."""
     for pattern, token in _MASKS:
         text = pattern.sub(token, text)
+    for part in re.findall(r"\w{3,}", re.sub(r"\(.*?\)", "", names or "")):  # skip labels like "(sans consentement)"
+        text = re.sub(rf"\b{re.escape(part)}\b", "[CLIENT]", text, flags=re.IGNORECASE)
     return text
 
 
@@ -76,7 +79,7 @@ def draft_reply(d: Decision, transcript: str, notes: str, customer: str) -> tupl
 
     `customer` is only used by the agent's tools, in code; it is never sent to the LLM.
     """
-    user_content = _build_prompt(d, transcript, notes)
+    user_content = _build_prompt(d, transcript, notes, customer)
     if agent_ready():
         try:
             reply, trace = voicecare_agent.draft_with_agent(d, user_content, customer)
@@ -111,7 +114,7 @@ def _draft_without_agent(d: Decision, user_content: str) -> tuple[str, str]:
     return d.action, "règles (aucun LLM disponible : lancez Ollama ou définissez ANTHROPIC_API_KEY)"
 
 
-def _build_prompt(d: Decision, transcript: str, notes: str) -> str:
+def _build_prompt(d: Decision, transcript: str, notes: str, customer: str = "") -> str:
     emotion = (EMOTION_FR.get(d.emotion, d.emotion) if d.emotion
                else "non applicable (message écrit)" if d.analysed else "non analysée (pas de consentement)")
     return (
@@ -121,8 +124,8 @@ def _build_prompt(d: Decision, transcript: str, notes: str) -> str:
         f"Risque : {d.risk}\n"
         f"Action décidée par les règles : {d.action}\n"
         f"Règles appliquées : {', '.join(d.flags) or 'aucune'}\n\n"
-        f"Transcription de l'appel (masquée) :\n{mask_pii(transcript) or '(aucune)'}\n\n"
-        f"Notes du conseiller (masquées) :\n{mask_pii(notes) or '(aucune)'}"
+        f"Transcription de l'appel (masquée) :\n{mask_pii(transcript, customer) or '(aucune)'}\n\n"
+        f"Notes du conseiller (masquées) :\n{mask_pii(notes, customer) or '(aucune)'}"
     )
 
 
