@@ -12,10 +12,11 @@ import torch.nn as nn
 import torch.nn.functional as F
 # Direct submodule imports: the lazy `from transformers import ...` can fail when Streamlit pages import it concurrently
 from transformers.models.wav2vec2.modeling_wav2vec2 import Wav2Vec2Model
-from transformers.models.wav2vec2.processing_wav2vec2 import Wav2Vec2Processor
+from transformers.models.wav2vec2.feature_extraction_wav2vec2 import Wav2Vec2FeatureExtractor
 from transformers.pipelines import pipeline
 
 ASR_MODEL = "openai/whisper-base"
+TEXT_SENTIMENT_MODEL = "cmarkea/distilcamembert-base-sentiment"
 E2V_MODEL = "emotion2vec/emotion2vec_plus_large"
 # emotion2vec labels look like "生气/angry": keep the English part, mapped to this app's label set
 E2V_LABELS = {"angry": "angry", "disgusted": "disgust", "fearful": "fear", "happy": "happy", "neutral": "neutral",
@@ -130,7 +131,12 @@ def load_models(repo_id: str = DEFAULT_REPO_ID, cache_dir: str | None = None):
     with open(paths["w2v_config"]) as f:
         w2v_cfg = json.load(f)
     le_w2v    = joblib.load(paths["le_w2v"])
-    processor = Wav2Vec2Processor.from_pretrained(w2v_cfg["model_name"])
+    # Only the audio feature extractor is needed (wav2vec2-base has no tokenizer). Wav2Vec2Processor looks up a
+    # processor_config.json online and fails on a network glitch instead of using the cache, so load this directly.
+    try:
+        processor = Wav2Vec2FeatureExtractor.from_pretrained(w2v_cfg["model_name"])
+    except OSError:
+        processor = Wav2Vec2FeatureExtractor.from_pretrained(w2v_cfg["model_name"], local_files_only=True)
     w2v_model = Wav2Vec2ForEmotionClassification(
         w2v_cfg["model_name"], w2v_cfg["num_classes"]
     ).to(device)
@@ -161,6 +167,21 @@ def predict_e2v(audio_bytes: bytes):
     res = load_e2v().generate(y, granularity="utterance", extract_embedding=False)[0]
     probs = {E2V_LABELS.get(l.split("/")[-1], "unknown"): float(s) for l, s in zip(res["labels"], res["scores"])}
     return max(probs, key=probs.get), probs
+
+
+@st.cache_resource(show_spinner="Chargement du modèle de sentiment du texte (CamemBERT)…")
+def load_text_sentiment():
+    return pipeline("text-classification", model=TEXT_SENTIMENT_MODEL)
+
+
+def text_sentiment(text: str) -> tuple[str, int, float] | None:
+    """French sentiment of the transcript: (valence, stars 1-5, score), or None when there is no text."""
+    if not text.strip():
+        return None
+    res = load_text_sentiment()(text[:2000])[0]
+    stars = int(res["label"].split()[0])
+    valence = "négatif" if stars <= 2 else "neutre" if stars == 3 else "positif"
+    return valence, stars, float(res["score"])
 
 
 @st.cache_resource(show_spinner="Chargement du modèle de transcription (Whisper)…")

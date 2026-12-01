@@ -4,7 +4,7 @@ import streamlit as st
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from ser_models import (DEFAULT_REPO_ID, EMOTION_COLORS, to_wav_bytes, load_models, predict_wav2vec, transcribe,
-                        e2v_available, predict_e2v)
+                        e2v_available, predict_e2v, text_sentiment)
 from voicecare_rules import (CONFIDENCE_THRESHOLD, EMOTION_FR, AUDIT_PATH,
                              decide, log_decision, read_log)
 from customer_data import CUSTOMERS, demo_audio_path, fr_date, history, orders, unkept_promises
@@ -181,12 +181,16 @@ elif analyse:
             confidence = probs[emotion]
         with st.spinner("Transcription de l'appel…"):
             transcript = transcribe(wav)
-    d = decide(consent, emotion, confidence, f"{transcript} {notes}", complaints, resolved)
+        with st.spinner("Analyse du sentiment du texte…"):
+            text_res = text_sentiment(transcript)
+    else:
+        text_res = None
+    d = decide(consent, emotion, confidence, f"{transcript} {notes}", complaints, resolved, text=text_res)
     with st.spinner("Rédaction de la réponse (l'agent consulte l'historique et la commande)…"):
         reply, source, trace = llm_drafter.draft_reply(d, transcript, notes, name)
     st.session_state["result"] = dict(customer=name, consent=consent, probs=probs, decision=d,
                                       transcript=transcript, reply=reply, source=source, trace=trace,
-                                      voices=voices, voice_model=voice_model,
+                                      voices=voices, voice_model=voice_model, text_res=text_res,
                                       complaints=complaints,
                                       run=st.session_state.get("result", {}).get("run", 0) + 1)
     st.session_state.pop("logged", None)
@@ -213,8 +217,12 @@ if result and result["customer"] == name:
         facts.append(f"Promesse non tenue : {unkept[-1]['promesse'].lower()}")
     facts.append(f"Segment : {d.segment}")
     if d.analysed:
-        headline = (f"{EMOTION_FR.get(d.emotion, d.emotion)} détectée · risque {d.risk.lower()} "
-                    f"· confiance {d.confidence:.0%}")
+        headline = f"Sentiment {d.sentiment} · risque {d.risk.lower()}" + (" · conflit voix/texte" if d.conflict else "")
+        signals = [f"Voix : {EMOTION_FR.get(d.emotion, d.emotion).lower()} ({d.confidence:.0%})"]
+        if result.get("text_res"):
+            tv, stars, _ = result["text_res"]
+            signals.append(f"Texte : {tv} ({stars}/5)")
+        facts = signals + facts
     else:
         headline = "Voix non analysée : pas de consentement"
     approval = ("<br><b>Validation humaine requise avant toute action.</b>" if d.needs_approval else "")
@@ -231,6 +239,11 @@ if result and result["customer"] == name:
     with left:
         st.subheader("2 · Comprendre")
         if d.analysed:
+            sent_class = {"négatif": "vc-high", "neutre": "vc-none", "positif": "vc-low"}[d.sentiment]
+            st.markdown(f'<span class="vc-pill {sent_class}" style="font-size:1.05rem">Sentiment final : '
+                        f'{d.sentiment.upper()}</span>' + (' <span class="vc-pill vc-mid">Conflit voix/texte</span>'
+                                                           if d.conflict else ""), unsafe_allow_html=True)
+            st.caption("Fusion de l'émotion de la voix (emotion2vec) et du sentiment du texte transcrit (CamemBERT).")
             color = EMOTION_COLORS.get(d.emotion, "#64748b")
             st.markdown(f'<p class="vc-emotion" style="color:{color}">{EMOTION_FR.get(d.emotion, d.emotion)}</p>',
                         unsafe_allow_html=True)

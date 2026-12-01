@@ -1,0 +1,17 @@
+filename,emotion,voice,text
+colere_femme.mp3,colere,fr-FR-DeniseNeural,C'est inadmissible ! Ça fait trois fois que j'appelle et personne ne règle mon problème !
+colere_homme.mp3,colere,fr-FR-HenriNeural,"Vous m'avez facturé deux fois le même mois, je veux une explication immédiatement !"
+tristesse_femme.mp3,tristesse,fr-FR-DeniseNeural,"Je suis vraiment déçue… c'était un cadeau pour l'anniversaire de ma fille, et il n'est jamais arrivé."
+tristesse_homme.mp3,tristesse,fr-FR-HenriNeural,"Je ne sais plus quoi faire, je n'ai plus internet depuis une semaine et je travaille de chez moi."
+surprise_femme.mp3,surprise,fr-FR-DeniseNeural,Ah bon ? Vous avez déjà remboursé ma commande ? Je ne m'y attendais pas du tout !
+surprise_homme.mp3,surprise,fr-FR-HenriNeural,"Quoi, mon colis est déjà arrivé ? Mais on m'avait annoncé la semaine prochaine !"
+peur_femme.mp3,peur,fr-FR-DeniseNeural,"J'ai reçu un message bizarre qui me demande mes codes bancaires, j'ai peur qu'on ait piraté mon compte."
+peur_homme.mp3,peur,fr-FR-HenriNeural,"Il y a un débit que je ne reconnais pas sur mon compte, est-ce que quelqu'un utilise ma carte ?"
+satisfaction_femme.mp3,satisfaction,fr-FR-DeniseNeural,"Merci beaucoup, le technicien est passé ce matin et tout fonctionne parfaitement, je suis ravie !"
+satisfaction_homme.mp3,satisfaction,fr-FR-HenriNeural,"Franchement, bravo à votre équipe, mon problème a été réglé en dix minutes, c'est parfait."
+degout_femme.mp3,degout,fr-FR-DeniseNeural,"Le produit est arrivé abîmé et sale, c'est vraiment répugnant, je ne veux même pas y toucher."
+degout_homme.mp3,degout,fr-FR-HenriNeural,"Votre service est lamentable, honnêtement ça me dégoûte d'avoir été client aussi longtemps."
+neutre_femme.mp3,neutre,fr-FR-DeniseNeural,"Bonjour, je souhaiterais connaître la date de ma prochaine facture, s'il vous plaît."
+neutre_homme.mp3,neutre,fr-FR-HenriNeural,Je voudrais modifier l'adresse de livraison de ma commande en cours.
+frustration_femme.mp3,frustration,fr-FR-DeniseNeural,"Encore une fois on me dit de patienter, ça fait deux semaines que j'attends une réponse claire."
+frustration_homme.mp3,frustration,fr-FR-HenriNeural,"J'ai déjà expliqué mon problème trois fois, je n'ai pas envie de tout recommencer."

@@ -1,0 +1,20 @@
+fichier,attendu,emotion2vec,emotion2vec_valence,wav2vec_perso,wav2vec_perso_valence,lajavaness_fr,lajavaness_fr_valence,texte_camembert,texte_camembert_valence,transcription
+colere_femme.mp3,négatif,angry 92%,négatif,sad 58%,négatif,Neutral 100%,neutre,1 star 86%,négatif,C'est inadmissible. Ça fait trois fois que j'appelle et personne ne règlement problème.
+colere_homme.mp3,négatif,angry 99%,négatif,sad 70%,négatif,Neutral 100%,neutre,1 star 62%,négatif,"Vous m'avez facturé deux fois le même mois, je veux une explication immédiatement."
+degout_femme.mp3,négatif,neutral 99%,neutre,sad 91%,négatif,Neutral 100%,neutre,1 star 87%,négatif,"Le produit est arrivé abîmé et sale, c'est vraiment répuniant, je ne veux même pas y toucher."
+degout_homme.mp3,négatif,neutral 100%,neutre,sad 52%,négatif,Neutral 100%,neutre,1 star 93%,négatif,"Votre service est lamentable, honnêtement sa me dégoûtent d'avoir été client aussi longtemps."
+frustration_femme.mp3,négatif,angry 84%,négatif,sad 83%,négatif,Neutral 100%,neutre,1 star 64%,négatif,"Encore une fois, on me dit de patienter, ça fait deux semaines que j'attends une réponse claire."
+frustration_homme.mp3,négatif,happy 78%,positif,sad 84%,négatif,Neutral 100%,neutre,1 star 40%,négatif,"J'ai déjà expliqué mon problème trois fois, je n'ai pas envie de tout recommencer."
+neutre_femme.mp3,neutre,happy 70%,positif,sad 82%,négatif,Neutral 100%,neutre,1 star 28%,négatif,"Bonjour, je souhaiterai connaître la date de ma prochaine facture, s'il vous plaît."
+neutre_homme.mp3,neutre,happy 100%,positif,sad 74%,négatif,Neutral 100%,neutre,3 stars 30%,neutre,Je voudrais modifier l'adresse de livraison de ma commande en cours.
+peur_femme.mp3,négatif,happy 100%,positif,ps 32%,positif,Neutral 100%,neutre,1 star 56%,négatif,"J'ai reçu un message bizarre qui me demande mes codes bancaires, j'ai peur qu'on épirait mon compte."
+peur_homme.mp3,négatif,happy 99%,positif,ps 47%,positif,Neutral 100%,neutre,2 stars 33%,négatif,"Il y a un débit que je ne reconnais pas sur mon compte, est-ce que quelqu'un utilise ma carte?"
+satisfaction_femme.mp3,positif,neutral 96%,neutre,fear 74%,négatif,Neutral 100%,neutre,5 stars 88%,positif,"Merci beaucoup, le technicien est passé ce matin et tout fonctionne parfaitement, je suis ravie."
+satisfaction_homme.mp3,positif,happy 100%,positif,ps 68%,positif,Neutral 100%,neutre,5 stars 79%,positif,"Franchement, bravo à votre équipe, mon problème a été réglé en 10 minutes, c'est parfait."
+surprise_femme.mp3,positif,surprise 99%,neutre,fear 89%,négatif,Neutral 100%,neutre,1 star 79%,négatif,Abon? Vous avez déjà remboursé ma commande? Je ne m'y attendais pas du tout.
+surprise_homme.mp3,positif,angry 96%,négatif,happy 47%,positif,Neutral 100%,neutre,1 star 50%,négatif,Quoi? Mon collier est déjà arrivé. Mais on m'avait annoncé la semaine prochaine.
+tristesse_femme.mp3,négatif,happy 89%,positif,sad 92%,négatif,Neutral 100%,neutre,1 star 78%,négatif,"Je suis vraiment déçu, c'était un cadeau pour l'anniversaire de ma fille, et il n'est jamais arrivé."
+tristesse_homme.mp3,négatif,neutral 100%,neutre,sad 89%,négatif,Neutral 100%,neutre,1 star 39%,négatif,"Je ne sais plus quoi faire, je n'ai plus internet depuis une semaine et je travaille de chez moi."
+sara.mp3,négatif,angry 100%,négatif,fear 58%,négatif,Neutral 100%,neutre,1 star 97%,négatif,"C'est inacceptable. Ma commande est encore en retard, on m'avait promis de me rappeler et personne ne l'a fait. Je n'ai toujours pas reçu mon colis."
+ahmed.mp3,neutre,surprise 79%,neutre,sad 89%,négatif,Neutral 100%,neutre,2 stars 38%,négatif,"Bonjour, je ne comprends pas ce prélèvement sur ma facture, il est plus élevé que d'habitude. Vous pouvez m'expliquer, s'il vous plaît?"
+lina.mp3,positif,angry 69%,négatif,ps 38%,positif,Neutral 100%,neutre,5 stars 83%,positif,"Bonjour, je vous laisse simplement vous remercier. Depuis l'intervention du technicien, Internet fonctionne parfaitement, je suis vraiment contente."

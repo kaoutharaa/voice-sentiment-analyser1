@@ -115,6 +115,7 @@ def _build_prompt(d: Decision, transcript: str, notes: str) -> str:
     emotion = EMOTION_FR.get(d.emotion, d.emotion) if d.emotion else "non analysée (pas de consentement)"
     return (
         f"Émotion détectée dans la voix : {emotion}\n"
+        f"Sentiment retenu (voix + texte) : {d.sentiment or 'non analysé'}\n"
         f"Motif : {d.reason}\n"
         f"Risque : {d.risk}\n"
         f"Action décidée par les règles : {d.action}\n"

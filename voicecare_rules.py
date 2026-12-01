@@ -51,6 +51,26 @@ class Decision:
     needs_approval: bool
     explanation: list[str] = field(default_factory=list)
     flags: list[str] = field(default_factory=list)
+    sentiment: str | None = None  # final sentiment from voice + text: "positif", "neutre", "négatif"
+    conflict: bool = False
+
+
+def voice_valence(emotion: str | None) -> str:
+    return "négatif" if emotion in NEGATIVE else "positif" if emotion in POSITIVE else "neutre"
+
+
+def fuse_sentiment(voice: str, text: str | None) -> tuple[str, bool, str]:
+    """Return (final sentiment, conflict, how). Text wins on a positive/negative clash: it was the most
+    reliable signal in our tests (79 % vs 32 % for the voice model on test/emotions_audio)."""
+    if text is None:
+        return voice, False, "d'après la voix seule (pas de texte exploitable)"
+    if voice == text:
+        return voice, False, "la voix et le texte sont d'accord"
+    if voice == "neutre":
+        return text, False, "d'après le texte (voix neutre)"
+    if text == "neutre":
+        return voice, False, "d'après la voix (texte neutre)"
+    return text, True, "conflit voix/texte : le texte l'emporte, revue humaine obligatoire"
 
 
 def detect_reason(notes: str) -> str:
@@ -62,7 +82,9 @@ def detect_reason(notes: str) -> str:
 
 
 def decide(consent: bool, emotion: str | None, confidence: float | None,
-           notes: str = "", complaints_this_month: int = 0, issue_resolved: bool = False) -> Decision:
+           notes: str = "", complaints_this_month: int = 0, issue_resolved: bool = False,
+           text: tuple[str, int, float] | None = None) -> Decision:
+    """`text` is the transcript's sentiment from ser_models.text_sentiment: (valence, stars, score)."""
     reason = detect_reason(notes)
 
     if not consent:
@@ -84,19 +106,29 @@ def decide(consent: bool, emotion: str | None, confidence: float | None,
     if complaints_this_month:
         explanation.append(f"{complaints_this_month} réclamation(s) déjà enregistrée(s) ce mois-ci.")
 
-    low_confidence = confidence < CONFIDENCE_THRESHOLD
+    voice = voice_valence(emotion)
+    sentiment, conflict, how = fuse_sentiment(voice, text[0] if text else None)
+    if text:
+        explanation.append(f"Sentiment du texte : {text[0]} ({text[1]} étoile(s) sur 5, {text[2]:.0%} de confiance).")
+    explanation.append(f"Sentiment retenu : {sentiment} ({how}).")
+    if conflict:
+        flags.append("VOICE_TEXT_CONFLICT")
+
+    # A weak voice score only matters when the text does not back it up
+    low_confidence = confidence < CONFIDENCE_THRESHOLD and not (text and text[0] == voice)
     if low_confidence:
         flags.append("LOW_CONFIDENCE_HUMAN_REVIEW")
-        explanation.append(f"Confiance sous le seuil de {CONFIDENCE_THRESHOLD:.0%} : aucune décision automatique, revue humaine obligatoire.")
+        explanation.append(f"Confiance vocale sous le seuil de {CONFIDENCE_THRESHOLD:.0%} sans confirmation par le texte : "
+                           "revue humaine obligatoire.")
 
-    if emotion in NEGATIVE:
+    if sentiment == "négatif":
         risk = "Élevé" if (emotion == "angry" or complaints_this_month >= 1 or reason == "Résiliation") else "Moyen"
         segment = "À risque"
         journey = "Promotions suspendues ; parcours de soin avec suivi du dossier et rappel d'un conseiller."
         action = ACTIONS[reason]
         flags.append("NO_SALES_TO_DISTRESSED")
         explanation.append("Règle éthique : aucune offre commerciale n'est envoyée à un client en détresse.")
-    elif emotion in POSITIVE:
+    elif sentiment == "positif":
         risk = "Faible"
         segment = "Promoteurs"
         journey = "Remerciement, invitation à laisser un avis ou programme de fidélité."
@@ -112,16 +144,16 @@ def decide(consent: bool, emotion: str | None, confidence: float | None,
             journey = "Pas de changement de parcours."
         action = ACTIONS[reason]
 
-    if low_confidence:
+    if low_confidence or conflict:
         segment = f"{segment} (en attente de revue)"
 
     compensation = any(w in action.lower() for w in ["bon", "rembourse", "geste commercial", "échange"])
-    needs_approval = low_confidence or risk == "Élevé" or compensation
+    needs_approval = low_confidence or conflict or risk == "Élevé" or compensation
     if compensation:
         flags.append("COMPENSATION_REQUIRES_APPROVAL")
 
     return Decision(True, emotion, confidence, reason, risk, segment, journey, action,
-                    needs_approval, explanation, flags)
+                    needs_approval, explanation, flags, sentiment, conflict)
 
 
 def log_decision(customer: str, consent: bool, d: Decision, action: str, decision: str, advisor: str,
