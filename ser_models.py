@@ -16,6 +16,10 @@ from transformers.models.wav2vec2.processing_wav2vec2 import Wav2Vec2Processor
 from transformers.pipelines import pipeline
 
 ASR_MODEL = "openai/whisper-base"
+E2V_MODEL = "emotion2vec/emotion2vec_plus_large"
+# emotion2vec labels look like "生气/angry": keep the English part, mapped to this app's label set
+E2V_LABELS = {"angry": "angry", "disgusted": "disgust", "fearful": "fear", "happy": "happy", "neutral": "neutral",
+              "sad": "sad", "surprised": "surprise", "other": "other", "unknown": "unknown"}
 from pydub import AudioSegment
 from huggingface_hub import hf_hub_download
 
@@ -134,6 +138,29 @@ def load_models(repo_id: str = DEFAULT_REPO_ID, cache_dir: str | None = None):
     w2v_model.eval()
 
     return mlp, scaler, le_mlp, w2v_model, processor, le_w2v, w2v_cfg, device
+
+
+def e2v_available() -> bool:
+    """True when FunASR is installed and the emotion2vec weights are already in the local cache."""
+    try:
+        import funasr  # noqa: F401
+        from huggingface_hub import try_to_load_from_cache
+    except ImportError:
+        return False
+    return isinstance(try_to_load_from_cache(E2V_MODEL, "model.pt"), str)
+
+
+@st.cache_resource(show_spinner="Chargement d'emotion2vec+ large…")
+def load_e2v():
+    from funasr import AutoModel
+    return AutoModel(model=E2V_MODEL, hub="hf", disable_update=True)
+
+
+def predict_e2v(audio_bytes: bytes):
+    y, _ = librosa.load(io.BytesIO(audio_bytes), sr=16000, mono=True)
+    res = load_e2v().generate(y, granularity="utterance", extract_embedding=False)[0]
+    probs = {E2V_LABELS.get(l.split("/")[-1], "unknown"): float(s) for l, s in zip(res["labels"], res["scores"])}
+    return max(probs, key=probs.get), probs
 
 
 @st.cache_resource(show_spinner="Chargement du modèle de transcription (Whisper)…")

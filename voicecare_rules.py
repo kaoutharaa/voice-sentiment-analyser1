@@ -13,6 +13,7 @@ POSITIVE = {"happy", "ps"}
 EMOTION_FR = {
     "angry": "Colère", "disgust": "Dégoût", "fear": "Inquiétude", "sad": "Tristesse",
     "neutral": "Neutre", "happy": "Satisfaction", "ps": "Bonne surprise", "surprise": "Surprise",
+    "other": "Autre", "unknown": "Indéterminée",
 }
 
 REASON_KEYWORDS = {

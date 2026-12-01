@@ -3,7 +3,8 @@ import io, os, sys
 import streamlit as st
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from ser_models import DEFAULT_REPO_ID, EMOTION_COLORS, to_wav_bytes, load_models, predict_wav2vec, transcribe
+from ser_models import (DEFAULT_REPO_ID, EMOTION_COLORS, to_wav_bytes, load_models, predict_wav2vec, transcribe,
+                        e2v_available, predict_e2v)
 from voicecare_rules import (CONFIDENCE_THRESHOLD, EMOTION_FR, AUDIT_PATH,
                              decide, log_decision, read_log)
 from customer_data import CUSTOMERS, demo_audio_path, fr_date, history, orders, unkept_promises
@@ -81,6 +82,9 @@ with st.sidebar:
     complaints = st.number_input("Réclamations ce mois-ci", 0, 20, preset["complaints"], key=f"compl_{name}")
     resolved = st.checkbox("Problème précédent résolu", value=preset["resolved"], key=f"res_{name}")
     advisor = st.text_input("Conseiller", value="Conseiller démo", key="advisor")
+    voice_models = (["emotion2vec+ large (référence)"] if e2v_available() else []) + ["Mon modèle wav2vec 2.0"]
+    voice_model = st.selectbox("Modèle vocal principal", voice_models, key="voice_model",
+                               help="Le modèle principal pilote la décision ; l'autre est affiché en deuxième avis.")
     st.caption(f"Seuil de confiance : {CONFIDENCE_THRESHOLD:.0%}. En dessous, revue humaine obligatoire.")
     st.caption("Rédaction des réponses : " + (llm_drafter.backend_name()
                                               or "règles (définissez CLAUDE_CODE_OAUTH_TOKEN pour activer l'agent)"))
@@ -165,12 +169,15 @@ if analyse and consent and audio is None:
 elif analyse:
     emotion = confidence = probs = None
     transcript = ""
+    voices = {}
     if consent:
         wav = to_wav_bytes(audio)
         with st.spinner("Analyse de l'émotion dans la voix…"):
-            models = load_models(DEFAULT_REPO_ID)
-            _, _, _, w2v_model, processor, le_w2v, w2v_cfg, device = models
-            emotion, probs = predict_wav2vec(wav, w2v_model, processor, le_w2v, w2v_cfg, device)
+            _, _, _, w2v_model, processor, le_w2v, w2v_cfg, device = load_models(DEFAULT_REPO_ID)
+            voices["Mon modèle wav2vec 2.0"] = predict_wav2vec(wav, w2v_model, processor, le_w2v, w2v_cfg, device)
+            if e2v_available():
+                voices["emotion2vec+ large (référence)"] = predict_e2v(wav)
+            emotion, probs = voices[voice_model]
             confidence = probs[emotion]
         with st.spinner("Transcription de l'appel…"):
             transcript = transcribe(wav)
@@ -179,6 +186,7 @@ elif analyse:
         reply, source, trace = llm_drafter.draft_reply(d, transcript, notes, name)
     st.session_state["result"] = dict(customer=name, consent=consent, probs=probs, decision=d,
                                       transcript=transcript, reply=reply, source=source, trace=trace,
+                                      voices=voices, voice_model=voice_model,
                                       complaints=complaints,
                                       run=st.session_state.get("result", {}).get("run", 0) + 1)
     st.session_state.pop("logged", None)
@@ -226,6 +234,10 @@ if result and result["customer"] == name:
             color = EMOTION_COLORS.get(d.emotion, "#64748b")
             st.markdown(f'<p class="vc-emotion" style="color:{color}">{EMOTION_FR.get(d.emotion, d.emotion)}</p>',
                         unsafe_allow_html=True)
+            st.caption(f"Modèle vocal principal : {result['voice_model']}")
+            for model_name, (emo, p) in result["voices"].items():
+                if model_name != result["voice_model"]:
+                    st.caption(f"Deuxième avis · {model_name} : {EMOTION_FR.get(emo, emo)} ({p[emo]:.0%})")
         st.markdown(f'<span class="vc-pill {RISK_CLASS[d.risk]}">Risque : {d.risk}</span>'
                     f'<span class="vc-pill vc-none">Motif : {d.reason}</span>', unsafe_allow_html=True)
         if d.analysed:
