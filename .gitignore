@@ -4,3 +4,4 @@ venv
 params/
 voicecare_audit_log.csv
 __pycache__/
+demo_data/consent_state.json

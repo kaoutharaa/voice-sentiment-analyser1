@@ -59,9 +59,10 @@ def voice_valence(emotion: str | None) -> str:
     return "négatif" if emotion in NEGATIVE else "positif" if emotion in POSITIVE else "neutre"
 
 
-def fuse_sentiment(voice: str, text: str | None) -> tuple[str, bool, str]:
+def fuse_sentiment(voice: str, text: str | None, emotion: str | None = None) -> tuple[str, bool, str]:
     """Return (final sentiment, conflict, how). Text wins on a positive/negative clash: it was the most
-    reliable signal in our tests (79 % vs 32 % for the voice model on test/emotions_audio)."""
+    reliable signal in our tests (79 % vs 32 % for the voice model on test/emotions_audio). The voice only
+    overrides a neutral text when it hears anger, the one emotion it recognised reliably (5/5)."""
     if text is None:
         return voice, False, "d'après la voix seule (pas de texte exploitable)"
     if voice == text:
@@ -69,7 +70,9 @@ def fuse_sentiment(voice: str, text: str | None) -> tuple[str, bool, str]:
     if voice == "neutre":
         return text, False, "d'après le texte (voix neutre)"
     if text == "neutre":
-        return voice, False, "d'après la voix (texte neutre)"
+        if emotion == "angry":
+            return voice, False, "d'après la voix, qui détecte de la colère (texte neutre)"
+        return "neutre", False, "texte neutre, et la voix seule n'est pas assez fiable hors colère"
     return text, True, "conflit voix/texte : le texte l'emporte, revue humaine obligatoire"
 
 
@@ -97,7 +100,9 @@ def decide(consent: bool, emotion: str | None, confidence: float | None,
             flags=["NO_CONSENT_NO_ANALYSIS"],
         )
 
-    explanation = [f"Émotion détectée dans la voix : {EMOTION_FR.get(emotion, emotion)} ({confidence:.0%} de confiance)."]
+    written = emotion is None  # e-mail or chat: only the text is analysed
+    explanation = (["Message écrit : pas d'analyse vocale, le sentiment vient du texte."] if written else
+                   [f"Émotion détectée dans la voix : {EMOTION_FR.get(emotion, emotion)} ({confidence:.0%} de confiance)."])
     flags = []
     if reason != "Autre":
         explanation.append(f"Motif repéré dans la transcription ou les notes : « {reason} ».")
@@ -107,7 +112,10 @@ def decide(consent: bool, emotion: str | None, confidence: float | None,
         explanation.append(f"{complaints_this_month} réclamation(s) déjà enregistrée(s) ce mois-ci.")
 
     voice = voice_valence(emotion)
-    sentiment, conflict, how = fuse_sentiment(voice, text[0] if text else None)
+    if written:
+        sentiment, conflict, how = (text[0] if text else "neutre"), False, "d'après le texte du message"
+    else:
+        sentiment, conflict, how = fuse_sentiment(voice, text[0] if text else None, emotion)
     if text:
         explanation.append(f"Sentiment du texte : {text[0]} ({text[1]} étoile(s) sur 5, {text[2]:.0%} de confiance).")
     explanation.append(f"Sentiment retenu : {sentiment} ({how}).")
@@ -115,7 +123,7 @@ def decide(consent: bool, emotion: str | None, confidence: float | None,
         flags.append("VOICE_TEXT_CONFLICT")
 
     # A weak voice score only matters when the text does not back it up
-    low_confidence = confidence < CONFIDENCE_THRESHOLD and not (text and text[0] == voice)
+    low_confidence = not written and confidence < CONFIDENCE_THRESHOLD and not (text and text[0] == voice)
     if low_confidence:
         flags.append("LOW_CONFIDENCE_HUMAN_REVIEW")
         explanation.append(f"Confiance vocale sous le seuil de {CONFIDENCE_THRESHOLD:.0%} sans confirmation par le texte : "
@@ -179,3 +187,36 @@ def read_log(path: str = AUDIT_PATH) -> list[dict]:
         return []
     with open(path, encoding="utf-8") as f:
         return list(csv.DictReader(f))
+
+
+def log_event(customer: str, event: str, flag: str, actor: str = "Client", path: str = AUDIT_PATH) -> None:
+    """Record a non-decision event (consent change, erasure) so the audit trail stays complete."""
+    row = {k: "" for k in AUDIT_FIELDS} | {
+        "timestamp": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "customer": customer, "decision": event, "advisor": actor, "rule_flags": flag}
+    new_file = not os.path.exists(path)
+    with open(path, "a", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=AUDIT_FIELDS)
+        if new_file:
+            writer.writeheader()
+        writer.writerow(row)
+
+
+EMOTIONAL_FIELDS = ("emotion", "confidence", "risk", "segment")
+
+
+def erase_emotional_data(customer: str, path: str = AUDIT_PATH) -> int:
+    """Blank the emotion-derived fields of a customer's past decisions; keep the service record. Returns rows changed."""
+    rows = read_log(path)
+    changed = 0
+    for r in rows:
+        if r["customer"] == customer and any(r[k] and r[k] != "[effacé]" for k in EMOTIONAL_FIELDS):
+            for k in EMOTIONAL_FIELDS:
+                r[k] = "[effacé]"
+            changed += 1
+    if changed:
+        with open(path, "w", newline="", encoding="utf-8") as f:
+            writer = csv.DictWriter(f, fieldnames=AUDIT_FIELDS)
+            writer.writeheader()
+            writer.writerows(rows)
+    return changed

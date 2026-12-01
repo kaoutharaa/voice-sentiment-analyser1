@@ -7,7 +7,7 @@ from ser_models import (DEFAULT_REPO_ID, EMOTION_COLORS, to_wav_bytes, load_mode
                         e2v_available, predict_e2v, text_sentiment)
 from voicecare_rules import (CONFIDENCE_THRESHOLD, EMOTION_FR, AUDIT_PATH,
                              decide, log_decision, read_log)
-from customer_data import CUSTOMERS, demo_audio_path, fr_date, history, orders, unkept_promises
+from customer_data import CUSTOMERS, demo_audio_path, fr_date, get_consent, history, orders, unkept_promises
 import llm_drafter
 
 try:
@@ -81,7 +81,11 @@ with st.sidebar:
     st.header("Dossier client")
     name = st.selectbox("Client", list(CUSTOMERS), key="customer")
     preset = CUSTOMERS[name]
-    consent = st.toggle("Consentement à l'analyse vocale", value=preset["consent"], key=f"consent_{name}")
+    consent = get_consent(name)["voix"]
+    st.markdown(f'<span class="vc-pill {"vc-low" if consent else "vc-none"}">Analyse émotionnelle : '
+                f'{"consentie" if consent else "refusée"}</span>', unsafe_allow_html=True)
+    st.caption("Ce choix appartient au client : il le gère dans son espace.")
+    st.page_link("pages/3_Espace_client.py", label="Ouvrir l'espace client", icon=":material/person:")
     complaints = st.number_input("Réclamations ce mois-ci", 0, 20, preset["complaints"], key=f"compl_{name}")
     resolved = st.checkbox("Problème précédent résolu", value=preset["resolved"], key=f"res_{name}")
     advisor = st.text_input("Conseiller", value="Conseiller démo", key="advisor")
@@ -137,11 +141,17 @@ with st.expander("Client 360 · historique et commandes", expanded=True):
 col_audio, col_notes = st.columns(2)
 with col_audio:
     st.subheader("1 · Écouter")
+    message = ""
     if consent:
         demo_path = demo_audio_path(name)
-        sources = (["Appel de démo"] if demo_path else []) + ["Enregistrer", "Importer un fichier"]
-        src = st.radio("Source audio", sources, horizontal=True, key=f"src_{name}")
-        if src == "Appel de démo":
+        sources = (["Appel de démo"] if demo_path else []) + ["Enregistrer", "Importer un fichier",
+                                                               "Message écrit (e-mail ou chat)"]
+        src = st.radio("Canal et source", sources, horizontal=True, key=f"src_{name}")
+        if src == "Message écrit (e-mail ou chat)":
+            audio = None
+            message = st.text_area("Message du client", height=120, key=f"msg_{name}",
+                                   placeholder="Collez ici l'e-mail ou le message de chat du client")
+        elif src == "Appel de démo":
             audio = DemoAudio(demo_path)
             st.caption("Appel enregistré à l'avance pour la démonstration (voix de synthèse).")
         elif src == "Enregistrer":
@@ -163,15 +173,22 @@ with col_notes:
                          placeholder="Ex. : client rappelle pour la deuxième fois au sujet de sa livraison")
 
 # ── 2. Understand ──
-analyse = st.button("Analyser l'appel", type="primary", use_container_width=True)
-if analyse and consent and audio is None:
+written = consent and audio is None and src == "Message écrit (e-mail ou chat)"
+analyse = st.button("Analyser le message" if written else "Analyser l'appel", type="primary", use_container_width=True)
+if analyse and written and not message.strip():
+    st.warning("Le message est vide : collez le texte de l'e-mail ou du chat, puis cliquez sur « Analyser le message ».")
+elif analyse and consent and audio is None and not written:
     st.warning("Aucun audio reçu : enregistrez l'appel avec le micro (cliquez sur le micro, parlez, puis cliquez "
                "à nouveau pour arrêter) ou importez un fichier audio, puis cliquez sur « Analyser l'appel ».")
 elif analyse:
     emotion = confidence = probs = None
     transcript = ""
     voices = {}
-    if consent:
+    if written:
+        transcript = message.strip()
+        with st.spinner("Analyse du sentiment du message…"):
+            text_res = text_sentiment(transcript)
+    elif consent:
         wav = to_wav_bytes(audio)
         with st.spinner("Analyse de l'émotion dans la voix…"):
             _, _, _, w2v_model, processor, le_w2v, w2v_cfg, device = load_models(DEFAULT_REPO_ID)
@@ -219,7 +236,8 @@ if result and result["customer"] == name:
     facts.append(f"Segment : {d.segment}")
     if d.analysed:
         headline = f"Sentiment {d.sentiment} · risque {d.risk.lower()}" + (" · conflit voix/texte" if d.conflict else "")
-        signals = [f"Voix : {EMOTION_FR.get(d.emotion, d.emotion).lower()} ({d.confidence:.0%})"]
+        signals = ([f"Voix : {EMOTION_FR.get(d.emotion, d.emotion).lower()} ({d.confidence:.0%})"] if d.emotion
+                   else ["Canal : message écrit"])
         if result.get("text_res"):
             tv, stars, _ = result["text_res"]
             signals.append(f"Texte : {tv} ({stars}/5)")
@@ -244,7 +262,9 @@ if result and result["customer"] == name:
             st.markdown(f'<span class="vc-pill {sent_class}" style="font-size:1.05rem">Sentiment final : '
                         f'{d.sentiment.upper()}</span>' + (' <span class="vc-pill vc-mid">Conflit voix/texte</span>'
                                                            if d.conflict else ""), unsafe_allow_html=True)
-            st.caption("Fusion de l'émotion de la voix (emotion2vec) et du sentiment du texte transcrit (CamemBERT).")
+            st.caption("Fusion de l'émotion de la voix (emotion2vec) et du sentiment du texte transcrit (CamemBERT)."
+                       if d.emotion else "Sentiment du message écrit (CamemBERT).")
+        if d.analysed and d.emotion:
             color = EMOTION_COLORS.get(d.emotion, "#64748b")
             st.markdown(f'<p class="vc-emotion" style="color:{color}">{EMOTION_FR.get(d.emotion, d.emotion)}</p>',
                         unsafe_allow_html=True)
@@ -255,7 +275,7 @@ if result and result["customer"] == name:
         st.markdown(f'<span class="vc-pill {RISK_CLASS[d.risk]}">Risque : {d.risk}</span>'
                     f'<span class="vc-pill vc-none">Motif : {d.reason}</span>', unsafe_allow_html=True)
         if d.analysed:
-            st.markdown("**Transcription de l'appel**")
+            st.markdown("**Transcription de l'appel**" if d.emotion else "**Message du client**")
             st.info(result.get("transcript") or "Aucune parole compréhensible détectée.")
         st.markdown("**Pourquoi ce score**")
         for line in d.explanation:
@@ -304,7 +324,7 @@ st.subheader("Journal d'audit")
 log = read_log()
 if log:
     k1, k2, k3, k4 = st.columns(4)
-    k1.metric("Décisions", len(log))
+    k1.metric("Décisions", sum(bool(r["reason"]) for r in log))  # other rows are consent events
     k2.metric("Approuvées", sum(r["decision"].startswith("approuvé") for r in log))
     k3.metric("Rejetées", sum(r["decision"].startswith("rejeté") for r in log))
     k4.metric("Avec conflit voix/texte", sum("VOICE_TEXT_CONFLICT" in r["rule_flags"] for r in log))

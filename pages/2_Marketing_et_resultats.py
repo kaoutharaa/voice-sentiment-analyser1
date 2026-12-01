@@ -7,7 +7,7 @@ import torch  # noqa: F401
 import streamlit as st
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from customer_data import CUSTOMERS, MONTHS
+from customer_data import CUSTOMERS, MONTHS, consented_channels
 from marketing import MAX_MESSAGES_PER_7_DAYS, SEGMENTS, current_segment, kpis, plan_journey
 from voicecare_rules import read_log
 
@@ -63,11 +63,11 @@ for col, seg in zip(cols, SEGMENTS):
 
 # ── Journeys ──
 st.subheader("Parcours par client")
-for customer, profile in CUSTOMERS.items():
+for customer in CUSTOMERS:
     seg, start = current_segment(customer, log)
     start = start or date.today()
     with st.expander(f"{customer} · {seg}", expanded=seg == "À risque"):
-        channels = profile["channels"]
+        channels = consented_channels(customer)
         st.markdown(f'<span class="vc-pill {SEGMENT_CLASS[seg]}">{seg}</span> '
                     f'<span class="vc-muted">Canaux consentis : {", ".join(channels) or "aucun"} · '
                     f'point de départ : {fr_short(start)}</span>', unsafe_allow_html=True)

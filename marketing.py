@@ -5,7 +5,7 @@ Stands in for Data Cloud segments + Marketing Cloud Journey Builder.
 
 from datetime import date, datetime, timedelta
 
-from customer_data import CUSTOMERS
+from customer_data import CUSTOMERS, get_consent
 from voicecare_rules import read_log
 
 MAX_MESSAGES_PER_7_DAYS = 2
@@ -41,12 +41,13 @@ def _canonical(segment: str) -> str:
 
 def current_segment(customer: str, log: list[dict] | None = None) -> tuple[str, date | None]:
     """Segment from the latest approved or applied decision; rejected decisions change nothing."""
+    if not get_consent(customer)["voix"]:  # consent withdrawn: no emotion-based segment, whatever the history
+        return "Sans consentement", None
     log = read_log() if log is None else log
-    rows = [r for r in log if r["customer"] == customer and r["decision"].startswith(("approuvé", "appliqué"))]
+    rows = [r for r in log if r["customer"] == customer and r["decision"].startswith(("approuvé", "appliqué"))
+            and r["segment"] != "[effacé]"]
     if rows:
         return _canonical(rows[-1]["segment"]), datetime.fromisoformat(rows[-1]["timestamp"]).date()
-    if not CUSTOMERS[customer]["consent"]:
-        return "Sans consentement", None
     return "Non analysé", None
 
 
@@ -77,11 +78,12 @@ def plan_journey(segment: str, channels: list[str], start: date) -> list[dict]:
 
 def kpis(log: list[dict] | None = None) -> dict:
     log = read_log() if log is None else log
+    decisions = [r for r in log if r["reason"]]  # other rows are consent events
     approved = sum(r["decision"].startswith("approuvé") for r in log)
     rejected = sum(r["decision"].startswith("rejeté") for r in log)
     segments = {c: current_segment(c, log)[0] for c in CUSTOMERS}
     return {
-        "decisions": len(log),
+        "decisions": len(decisions),
         "human_reviewed": approved + rejected,
         "approved": approved,
         "rejected": rejected,

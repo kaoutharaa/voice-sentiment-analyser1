@@ -22,6 +22,36 @@ DEMO_AUDIO = {
 }
 
 
+CONSENT_PATH = os.path.join(DATA_DIR, "consent_state.json")
+CHANNELS = ["E-mail", "SMS", "WhatsApp"]
+
+
+def get_consent(customer: str) -> dict:
+    """Current consent of a customer: {"voix": bool, "E-mail": bool, "SMS": bool, "WhatsApp": bool}.
+    Starts from the demo profile; changes made in the customer space are saved in consent_state.json."""
+    preset = CUSTOMERS[customer]
+    consent = {"voix": preset["consent"]} | {c: c in preset["channels"] for c in CHANNELS}
+    if os.path.exists(CONSENT_PATH):
+        with open(CONSENT_PATH, encoding="utf-8") as f:
+            consent |= json.load(f).get(customer, {})
+    return consent
+
+
+def set_consent(customer: str, consent: dict) -> None:
+    state = {}
+    if os.path.exists(CONSENT_PATH):
+        with open(CONSENT_PATH, encoding="utf-8") as f:
+            state = json.load(f)
+    state[customer] = consent
+    with open(CONSENT_PATH, "w", encoding="utf-8") as f:
+        json.dump(state, f, ensure_ascii=False, indent=2)
+
+
+def consented_channels(customer: str) -> list[str]:
+    consent = get_consent(customer)
+    return [c for c in CHANNELS if consent[c]]
+
+
 def _load(name: str) -> dict:
     with open(os.path.join(DATA_DIR, name), encoding="utf-8") as f:
         return json.load(f)

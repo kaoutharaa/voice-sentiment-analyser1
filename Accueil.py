@@ -43,14 +43,16 @@ with cta:
     st.page_link("pages/1_Console_conseiller.py", label="Lancer la démo : console conseiller", icon=":material/headset_mic:")
     st.page_link("pages/2_Marketing_et_resultats.py", label="Voir les parcours marketing et les résultats",
                  icon=":material/campaign:")
-    st.page_link("pages/3_Laboratoire_modeles.py", label="Laboratoire : comparer les modèles vocaux",
+    st.page_link("pages/3_Espace_client.py", label="Espace client : consentement et données", icon=":material/person:")
+    st.page_link("pages/4_Qualite_et_equite.py", label="Qualité & équité des modèles", icon=":material/balance:")
+    st.page_link("pages/5_Laboratoire_modeles.py", label="Laboratoire : comparer les modèles vocaux",
                  icon=":material/science:")
 
 st.subheader("Comment ça marche")
 st.markdown("""
 <div class="vc-flow">
-<div class="vc-card"><b class="n">Étape 1</b><h4>Écouter</h4>L'appel est enregistré <b>seulement avec le consentement</b>
-du client, puis transcrit par Whisper. L'audio reste en mémoire et n'est jamais stocké.</div>
+<div class="vc-card"><b class="n">Étape 1</b><h4>Écouter</h4>Appels, e-mails et chats sont analysés <b>seulement avec
+le consentement</b> du client. Les appels sont transcrits par Whisper ; l'audio reste en mémoire et n'est jamais stocké.</div>
 <div class="vc-card"><b class="n">Étape 2</b><h4>Comprendre</h4>emotion2vec+ analyse le ton de la voix, CamemBERT le sens
 des mots. Les deux sont <b>fusionnés</b> en un sentiment final, avec le motif et un niveau de risque expliqués.</div>
 <div class="vc-card"><b class="n">Étape 3</b><h4>Recommander</h4>Les règles décident de l'action. Un agent Claude consulte
