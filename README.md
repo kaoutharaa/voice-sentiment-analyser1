@@ -27,7 +27,7 @@ emotion score into a Salesforce Data Cloud profile.
 
 ## VoiceCare 360 Console
 
-The second page of the app (`pages/1_VoiceCare_Console.py`) runs the full VoiceCare 360 flow
+The advisor console (`pages/1_Console_conseiller.py`) runs the full VoiceCare 360 flow
 on a real recording: **listen → understand → recommend → act → audit**.
 
 | Step | What happens | Guardrail |
@@ -51,7 +51,7 @@ pip install -r requirements.txt
 # Ubuntu:  sudo apt install ffmpeg
 # Windows: https://ffmpeg.org/download.html
 
-streamlit run emotion_app.py
+streamlit run Accueil.py
 ```
 
 On first run, enter the Hugging Face repo ID in the sidebar (defaults to

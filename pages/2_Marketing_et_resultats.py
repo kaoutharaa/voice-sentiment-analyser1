@@ -12,6 +12,9 @@ from marketing import MAX_MESSAGES_PER_7_DAYS, SEGMENTS, current_segment, kpis, 
 from voicecare_rules import read_log
 
 st.set_page_config(page_title="VoiceCare 360 · Marketing", layout="wide")
+import ui  # noqa: E402
+
+ui.setup("Marketing & résultats", "Des parcours pilotés par ce que ressentent les clients")
 
 st.markdown("""
 <style>
@@ -33,7 +36,6 @@ def fr_short(d: date) -> str:
     return f"{d.day} {MONTHS[d.month - 1]}"
 
 
-st.title("Marketing & résultats")
 st.caption("Les segments viennent des décisions approuvées dans la console. Ils pilotent les parcours "
            "(Marketing Cloud Journey Builder en production), sous garde-fous.")
 

@@ -5,8 +5,9 @@ Models: Classical MLP + fine-tuned wav2vec 2.0
 Model weights loaded from HuggingFace Hub: Kaouthara/voice-emotion-detector
 """
 
-import os, io, json, warnings
+import os, io, json, sys, warnings
 warnings.filterwarnings("ignore")
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import numpy as np
 import streamlit as st
@@ -16,7 +17,6 @@ import joblib
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from transformers import Wav2Vec2Processor, Wav2Vec2Model
 from pydub import AudioSegment
 from huggingface_hub import hf_hub_download
 import queue
@@ -28,9 +28,11 @@ from streamlit_webrtc import webrtc_streamer, WebRtcMode, AudioProcessorBase
 # Page config
 # ──────────────────────────────────────────────
 st.set_page_config(
-    page_title="Speech Emotion Recognition",
+    page_title="VoiceCare 360 · Laboratoire modèles",
     layout="wide",
 )
+import ui
+ui.setup("Laboratoire modèles", "Comparer les modèles d'émotion vocale sur un enregistrement")
 
 # ──────────────────────────────────────────────
 # CSS – WhatsApp/Messenger-style mic button

@@ -15,7 +15,10 @@ try:
 except ImportError:
     salesforce_sync = None
 
-st.set_page_config(page_title="VoiceCare 360 Console", layout="wide")
+st.set_page_config(page_title="VoiceCare 360 · Console conseiller", layout="wide")
+import ui  # noqa: E402
+
+ui.setup("Console conseiller", "Analyse d'un appel client, de l'écoute à la décision")
 
 
 @st.cache_resource(ttl=1800, show_spinner="Connexion à Salesforce…")
@@ -95,9 +98,7 @@ with st.sidebar:
     if salesforce_sync is None:
         st.caption("Installez `simple_salesforce` pour activer la synchronisation.")
 
-st.title("VoiceCare 360 · Console conseiller")
-st.caption("Voix → émotion (wav2vec 2.0) → risque et motif → réponse rédigée par l'agent → validation humaine "
-           "→ parcours marketing → journal d'audit")
+step_slot = st.empty()  # filled at the end of the run, once we know how far this case has gone
 
 consent_html = ('<span class="vc-pill vc-low">Consentement voix : oui</span>' if consent
                 else '<span class="vc-pill vc-none">Consentement voix : non</span>')
@@ -264,8 +265,7 @@ if result and result["customer"] == name:
                 for emo, p in sorted(result["probs"].items(), key=lambda x: -x[1]):
                     st.progress(p, text=f"{EMOTION_FR.get(emo, emo)} · {p:.1%}")
         if d.flags:
-            st.markdown("Règles appliquées : " + "".join(f'<span class="vc-flag">{f}</span>' for f in d.flags),
-                        unsafe_allow_html=True)
+            st.markdown("**Règles appliquées**<br>" + ui.flag_badges(d.flags), unsafe_allow_html=True)
 
     with right:
         st.subheader("3 · Recommander")
@@ -303,8 +303,25 @@ st.divider()
 st.subheader("Journal d'audit")
 log = read_log()
 if log:
-    st.dataframe(list(reversed(log)), use_container_width=True, hide_index=True)
+    k1, k2, k3, k4 = st.columns(4)
+    k1.metric("Décisions", len(log))
+    k2.metric("Approuvées", sum(r["decision"].startswith("approuvé") for r in log))
+    k3.metric("Rejetées", sum(r["decision"].startswith("rejeté") for r in log))
+    k4.metric("Avec conflit voix/texte", sum("VOICE_TEXT_CONFLICT" in r["rule_flags"] for r in log))
+    columns = {"timestamp": "Date (UTC)", "customer": "Client", "emotion": "Émotion", "confidence": "Confiance",
+               "reason": "Motif", "risk": "Risque", "segment": "Segment", "decision": "Décision",
+               "advisor": "Conseiller", "action": "Réponse envoyée", "rule_flags": "Règles"}
+    st.dataframe([{label: r.get(key, "") for key, label in columns.items()} for r in reversed(log)],
+                 use_container_width=True, hide_index=True)
     with open(AUDIT_PATH, "rb") as f:
         st.download_button("Télécharger le journal (CSV)", f.read(), "voicecare_audit_log.csv", "text/csv")
 else:
     st.caption("Aucune décision enregistrée pour l'instant. Chaque décision (approuvée, rejetée ou appliquée) apparaîtra ici.")
+
+current = st.session_state.get("result")
+if not (current and current["customer"] == name):
+    step = 0
+else:
+    step = 4 if st.session_state.get("logged") else 3
+with step_slot.container():
+    ui.stepper(step)

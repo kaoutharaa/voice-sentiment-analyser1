@@ -53,10 +53,10 @@ sf org assign permset --name VoiceCare360 --target-org voicecare
 Depuis le dossier du projet :
 
 ```
-streamlit run emotion_app.py
+streamlit run Accueil.py
 ```
 
-1. Ouvrez la page **VoiceCare Console**.
+1. Ouvrez la page **Console conseiller**.
 2. Activez **Synchroniser avec Salesforce** dans la barre latérale.
 3. Choisissez **Sara Benali**, enregistrez une phrase sur un ton énervé, puis cliquez sur **Analyser l'appel**.
 4. Cliquez sur le lien **ouvrir le Case**. Le Case contient l'émotion, le risque, l'explication et l'action proposée.
