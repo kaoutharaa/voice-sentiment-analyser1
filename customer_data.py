@@ -9,6 +9,12 @@ from voicecare_rules import read_log
 DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "demo_data")
 MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août",
           "septembre", "octobre", "novembre", "décembre"]
+CUSTOMERS = {
+    "Sara Benali": dict(consent=True, complaints=1, resolved=False, channels=["E-mail", "SMS"]),
+    "Ahmed Kadiri": dict(consent=True, complaints=0, resolved=False, channels=["E-mail"]),
+    "Lina Raji": dict(consent=True, complaints=0, resolved=True, channels=["E-mail", "WhatsApp"]),
+    "Youssef Amrani (sans consentement)": dict(consent=False, complaints=2, resolved=False, channels=["E-mail"]),
+}
 DEMO_AUDIO = {
     "Sara Benali": "sara.mp3",
     "Ahmed Kadiri": "ahmed.mp3",

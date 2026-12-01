@@ -6,7 +6,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from ser_models import DEFAULT_REPO_ID, EMOTION_COLORS, to_wav_bytes, load_models, predict_wav2vec, transcribe
 from voicecare_rules import (CONFIDENCE_THRESHOLD, EMOTION_FR, AUDIT_PATH,
                              decide, log_decision, read_log)
-from customer_data import demo_audio_path, fr_date, history, orders, unkept_promises
+from customer_data import CUSTOMERS, demo_audio_path, fr_date, history, orders, unkept_promises
 import llm_drafter
 
 try:
@@ -70,12 +70,6 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-CUSTOMERS = {
-    "Sara Benali": dict(consent=True, complaints=1, resolved=False),
-    "Ahmed Kadiri": dict(consent=True, complaints=0, resolved=False),
-    "Lina Raji": dict(consent=True, complaints=0, resolved=True),
-    "Youssef Amrani (sans consentement)": dict(consent=False, complaints=2, resolved=False),
-}
 RISK_CLASS = {"Élevé": "vc-high", "Moyen": "vc-mid", "Faible": "vc-low", "—": "vc-none"}
 
 # ── Sidebar: customer profile (stands in for the Salesforce Contact / Case) ──
