@@ -1,0 +1,42 @@
+{
+  "_note": "Données fictives de démonstration. En production : historique des Cases Salesforce Service Cloud.",
+  "Sara Benali": [
+    {
+      "date": "2026-11-21",
+      "canal": "Téléphone",
+      "motif": "Retard de livraison",
+      "resume": "Première réclamation pour la même commande, colis annoncé en retard.",
+      "promesse": "Rappel sous 48 h avec une nouvelle date de livraison",
+      "promesse_tenue": false
+    }
+  ],
+  "Ahmed Kadiri": [],
+  "Lina Raji": [
+    {
+      "date": "2026-11-23",
+      "canal": "Chat",
+      "motif": "Réseau / service coupé",
+      "resume": "Coupure internet résolue par l'intervention d'un technicien.",
+      "promesse": "Contrôle de satisfaction 7 jours après la résolution",
+      "promesse_tenue": true
+    }
+  ],
+  "Youssef Amrani (sans consentement)": [
+    {
+      "date": "2026-11-26",
+      "canal": "E-mail",
+      "motif": "Réseau / service coupé",
+      "resume": "Signalement d'une coupure internet, ticket technique ouvert.",
+      "promesse": "Intervention technique sous 72 h",
+      "promesse_tenue": false
+    },
+    {
+      "date": "2026-11-28",
+      "canal": "Téléphone",
+      "motif": "Réseau / service coupé",
+      "resume": "Relance du client, coupure toujours en cours.",
+      "promesse": "Escalade au support technique de niveau 2",
+      "promesse_tenue": false
+    }
+  ]
+}

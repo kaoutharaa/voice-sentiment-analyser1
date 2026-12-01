@@ -1,0 +1,13 @@
+filename,label,voice,text
+sample_01_negatif.mp3,negatif,fr-FR-HenriNeural,"Bonjour, j'appelle parce que notre instance Salesforce plante depuis ce matin et personne du support ne répond."
+sample_02_negatif.mp3,negatif,fr-CA-SylvieNeural,"C'est inadmissible, on paie des licences très cher et la synchronisation des leads ne fonctionne toujours pas."
+sample_03_negatif.mp3,negatif,fr-BE-CharlineNeural,"Votre commercial nous avait promis une mise en place en une semaine, ça fait un mois qu'on attend."
+sample_04_negatif.mp3,negatif,fr-CH-ArianeNeural,"L'interface est beaucoup trop compliquée pour nos équipes de vente, on perd un temps fou à saisir les données."
+sample_05_negatif.mp3,negatif,fr-FR-RemyMultilingualNeural,"Je suis très déçu du service après-vente, mon ticket est ouvert depuis cinq jours sans aucune nouvelle."
+sample_06_negatif.mp3,negatif,fr-FR-DeniseNeural,"On nous a facturé des options qu'on n'a jamais demandées, je veux annuler notre abonnement."
+sample_07_positif.mp3,positif,fr-FR-HenriNeural,"Franchement, depuis qu'on utilise Salesforce, notre suivi client est beaucoup plus fluide et organisé."
+sample_08_positif.mp3,positif,fr-CA-SylvieNeural,"Je voulais juste remercier votre équipe support, le technicien a résolu notre problème de tableau de bord en dix minutes."
+sample_09_positif.mp3,positif,fr-BE-CharlineNeural,"La formation avec votre consultant était super claire, toute l'équipe commerciale a adopté l'outil rapidement."
+sample_10_positif.mp3,positif,fr-CH-ArianeNeural,"Les automatisations nous font gagner au moins deux heures par jour sur la gestion des devis, excellent service."
+sample_11_positif.mp3,positif,fr-FR-RemyMultilingualNeural,"Très satisfait de l'accompagnement, votre chargé de compte est toujours réactif et à l'écoute de nos besoins."
+sample_12_positif.mp3,positif,fr-FR-DeniseNeural,"L'intégration avec notre outil d'emailing s'est faite sans aucun souci, je recommande vraiment votre service."

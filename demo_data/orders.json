@@ -1,0 +1,39 @@
+{
+  "_note": "Données fictives de démonstration. En production : système de commandes ou de suivi des colis.",
+  "Sara Benali": [
+    {
+      "commande": "Commande du 2026-11-12",
+      "produit": "Casque audio sans fil",
+      "statut": "En retard : colis bloqué au centre de tri régional",
+      "date_prevue_initiale": "2026-11-20",
+      "nouvelle_date_estimee": "2026-12-06"
+    }
+  ],
+  "Ahmed Kadiri": [
+    {
+      "commande": "Abonnement mobile",
+      "produit": "Forfait mobile 50 Go",
+      "statut": "Actif. Dernier prélèvement le 2026-11-05, montant habituel plus une option internationale activée le 2026-10-28",
+      "date_prevue_initiale": null,
+      "nouvelle_date_estimee": null
+    }
+  ],
+  "Lina Raji": [
+    {
+      "commande": "Abonnement fibre",
+      "produit": "Box internet fibre",
+      "statut": "Actif. Service rétabli depuis le 2026-11-23",
+      "date_prevue_initiale": null,
+      "nouvelle_date_estimee": null
+    }
+  ],
+  "Youssef Amrani (sans consentement)": [
+    {
+      "commande": "Abonnement fibre",
+      "produit": "Box internet fibre",
+      "statut": "Incident réseau en cours dans le quartier, intervention technique planifiée",
+      "date_prevue_initiale": null,
+      "nouvelle_date_estimee": "2026-12-02"
+    }
+  ]
+}

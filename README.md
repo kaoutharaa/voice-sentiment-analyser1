@@ -25,6 +25,23 @@ standalone prototype of that detection step: file upload, live recording and rea
 streaming all feed the same two models, built to later publish an explainable, auditable
 emotion score into a Salesforce Data Cloud profile.
 
+## VoiceCare 360 Console
+
+The second page of the app (`pages/1_VoiceCare_Console.py`) runs the full VoiceCare 360 flow
+on a real recording: **listen → understand → recommend → act → audit**.
+
+| Step | What happens | Guardrail |
+|---|---|---|
+| Listen | Record or upload the call | No consent, no analysis. Audio stays in memory and is never written to disk |
+| Understand | wav2vec 2.0 detects the emotion; the call notes give the reason; risk is computed from emotion, reason and complaint history | Every score lists why it was given |
+| Recommend | Next best action and Marketing Cloud segment (At risk, Recovering, Promoters, Standard, No consent) | No sales offer to a distressed customer |
+| Act | Advisor edits, approves or rejects the action | Compensation, high risk and confidence below 60 % always need human approval |
+| Audit | Each decision is appended to `voicecare_audit_log.csv` and can be downloaded | Rule flags are recorded with every decision |
+
+The decision rules live in `voicecare_rules.py` (plain Python, no model needed to test them).
+In the Salesforce version, the customer panel maps to the Case/Contact, the rules to an
+Agentforce action plus an approval Flow, and the segment to a Marketing Cloud journey.
+
 ## Run locally
 
 ```bash

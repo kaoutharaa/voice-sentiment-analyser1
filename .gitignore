@@ -2,3 +2,5 @@ venv
 *.pt
 *.pth
 params/
+voicecare_audit_log.csv
+__pycache__/
